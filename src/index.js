@@ -18,3 +18,4 @@ export { radar, quickFlags } from './radar.js';
 export { LAUNCH_ITEMS, evaluateChecklist } from './checklist.js';
 export { ukCgt, fifoPnl, unrealised, parseTradesCsv, toRotkiCsv, ukTaxYear, UK_AEA, normaliseTrade } from './pnl.js';
 export { valuePortfolio, walletHoldings, gbpUsd } from './portfolio.js';
+export * as monad from './sources/monad-rpc.js';

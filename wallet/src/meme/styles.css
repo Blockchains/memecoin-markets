@@ -1,0 +1,222 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-monad: #836ef9;
+  --color-ink: #09090b;
+}
+
+@layer base {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: none;
+  }
+  html {
+    color-scheme: dark;
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    scroll-padding-top: 4.5rem;
+    -webkit-font-smoothing: antialiased;
+    /* Stops iOS from panning the page sideways when a field is focused. */
+    touch-action: pan-y;
+  }
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-bottom: 0;
+      touch-action: auto;
+    }
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    background: #09090b;
+    color: #e4e4e7;
+    position: relative;
+  }
+  /* A bare grid is one track whose min is the widest child. Force it to shrink. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    touch-action: pan-y;
+  }
+  img,
+  svg,
+  video,
+  canvas,
+  iframe {
+    max-width: 100%;
+  }
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+  /* 16px stops iOS zooming the page when a field is focused, which was opening a sideways scroll. */
+  @media (max-width: 1023px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+    .overflow-x-auto,
+    .overflow-auto {
+      overflow-x: hidden;
+    }
+    table {
+      width: 100%;
+      min-width: 0 !important;
+    }
+    th,
+    td,
+    pre,
+    code {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+  }
+}
+
+/* Unlayered so it wins over utility classes on a phone. */
+@media (max-width: 1023px) {
+  html,
+  body {
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none;
+  }
+  .overflow-x-auto,
+  .overflow-auto {
+    overflow-x: hidden !important;
+  }
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([class*="text-lg"]):not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]):not([class*="text-4xl"]):not([class*="text-5xl"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes opp-run {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(320%); }
+}
+@keyframes opp-in {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes opp-tape {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes future-ring {
+  0% { transform: scale(0.72); opacity: 0.8; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+@keyframes desk-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+.future-tab svg { animation: desk-pulse 1.6s ease-in-out infinite; }
+
+.opp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  background: transparent;
+  touch-action: pan-y;
+}
+.opp-range:focus {
+  outline: none;
+}
+.opp-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c4b5fd, #836ef9 var(--fill), rgba(255, 255, 255, 0.14) var(--fill));
+}
+.opp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 5px rgba(131, 110, 249, 0.38), 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+.opp-range::-moz-range-track {
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.opp-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #836ef9;
+}
+.opp-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 5px rgba(131, 110, 249, 0.38);
+}
+
+@keyframes opp-sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(320%); }
+}
+@keyframes opp-dot {
+  0%, 100% { opacity: 0.35; transform: scaleX(0.65); }
+  50% { opacity: 1; transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

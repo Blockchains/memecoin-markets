@@ -130,3 +130,23 @@ test('buy/sell swap deep links', async () => {
   assert.equal(swapLinks({ chain: 'ton', address: 'EQabc' }), null);
   assert.match(swapCta({ id: 'x' }, '../', (x) => x), /compare\/\?ids=x">Compare/);
 });
+
+// Monad on-chain parsers (log shapes as returned by rpc.monad.xyz eth_getLogs)
+import * as monadRpc from '../src/sources/monad-rpc.js';
+test('monad-rpc: parses v3 PoolCreated, v3 Swap, Streams batch + signature', async () => {
+  const pad = (h) => h.replace(/^0x/, '').padStart(64, '0');
+  const pool = monadRpc.parsePoolLog({ address: '0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865', blockNumber: '0x10', transactionHash: '0xab',
+    topics: [monadRpc.TOPICS.v3PoolCreated, '0x' + pad('0x3bd359c1119da7da1d913d1c4d2b7c461115433a'), '0x' + pad('0x754704bc059f8c67012fed69bc8a327a5aafb603'), '0x' + pad('0x1f4')],
+    data: '0x' + pad('0xa') + pad('0x63e48b725540a3db24acf6682a29f877808c53f2') });
+  assert.equal(pool.dex, 'pancakeswap-v3'); assert.equal(pool.fee, 500); assert.equal(pool.pool, '0x63e48b725540a3db24acf6682a29f877808c53f2'); assert.equal(pool.block, 16);
+  const neg = (BigInt(1) << 256n) - 5n;
+  const swap = monadRpc.parseSwapLog({ address: '0x63E48b725540a3db24acf6682A29F877808C53F2', blockNumber: '0x20', logIndex: '0x1', transactionHash: '0xcd',
+    topics: [monadRpc.TOPICS.pcsV3Swap, '0x' + pad('0x1'), '0x' + pad('0x2')], data: '0x' + pad('0x64') + neg.toString(16) + pad('0x1') + pad('0x2') + pad('0x0') });
+  assert.equal(swap.amount0, '100'); assert.equal(swap.amount1, '-5'); assert.equal(swap.dex, 'pancakeswap-v3');
+  const parsed = monadRpc.parseStreamsLogs([[{ address: pool.factory, topics: [monadRpc.TOPICS.v3PoolCreated, '0x' + pad('0x1'), '0x' + pad('0x2'), '0x' + pad('0xbb8')], data: '0x' + pad('0x3c') + pad('0x9') }]]);
+  assert.equal(parsed.pairs.length, 1);
+  const { createHmac } = await import('node:crypto');
+  const sig = createHmac('sha256', 's3cret').update('n1' + '1700000000' + '{"a":1}').digest('hex');
+  assert.equal(await monadRpc.verifyStreamsSignature({ secret: 's3cret', nonce: 'n1', timestamp: '1700000000', body: '{"a":1}', signature: sig }), true);
+  assert.equal(await monadRpc.verifyStreamsSignature({ secret: 's3cret', nonce: 'n1', timestamp: '1700000000', body: '{"a":2}', signature: sig }), false);
+});

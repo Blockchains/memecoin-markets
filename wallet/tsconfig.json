@@ -1,0 +1,34 @@
+{
+ "compilerOptions": {
+  "target": "ES2022",
+  "module": "ESNext",
+  "moduleResolution": "Bundler",
+  "jsx": "react-jsx",
+  "strict": true,
+  "skipLibCheck": true,
+  "noEmit": true,
+  "resolveJsonModule": true,
+  "lib": [
+   "DOM",
+   "ES2022"
+  ],
+  "baseUrl": ".",
+  "paths": {
+   "@/*": [
+    "src/*"
+   ],
+   "@tanstack/react-start": [
+    "src/meme/shims/react-start.ts"
+   ]
+  },
+  "allowImportingTsExtensions": true
+ },
+ "include": [
+  "src/meme",
+  "src/mona"
+ ],
+ "exclude": [
+  "src/**/*.test.ts",
+  "src/**/*.test.tsx"
+ ]
+}

@@ -1,0 +1,236 @@
+{
+  "schema": "policypilot.tape.live.v1",
+  "observations": [
+    {
+      "readAt": "2026-10-16T02:51:16.109Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 113783748,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6809278467793211440000000",
+      "shMonUnstakeFeePercent": "0.680927",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-16T09:01:46.000Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 113856946,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6671884908030528330000000",
+      "shMonUnstakeFeePercent": "0.667188",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-16T13:57:37.429Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 113915323,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6605766848486407150000000",
+      "shMonUnstakeFeePercent": "0.660576",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-16T18:03:28.738Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 113964129,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6521291278303515460000000",
+      "shMonUnstakeFeePercent": "0.652129",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-16T21:07:14.195Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114000648,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6513718352718841860000000",
+      "shMonUnstakeFeePercent": "0.651371",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-16T23:35:10.943Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114030058,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6458761041878220150000000",
+      "shMonUnstakeFeePercent": "0.645876",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-17T04:24:39.597Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114087618,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6395019130621358560000000",
+      "shMonUnstakeFeePercent": "0.639501",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-17T09:20:40.977Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114146449,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6298641046799687500000000",
+      "shMonUnstakeFeePercent": "0.629864",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-17T13:42:41.524Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114198529,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6258344051784471920000000",
+      "shMonUnstakeFeePercent": "0.625834",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-17T17:09:31.125Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114239638,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6205061189834359860000000",
+      "shMonUnstakeFeePercent": "0.620506",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-17T19:23:19.928Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114266237,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6160327791461971810000000",
+      "shMonUnstakeFeePercent": "0.616032",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-17T22:17:50.899Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114300923,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6157376555379236190000000",
+      "shMonUnstakeFeePercent": "0.615737",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-18T01:01:39.556Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114333275,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6113651866222902010000000",
+      "shMonUnstakeFeePercent": "0.611365",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-18T05:53:11.559Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114391172,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "7027475961648752010000000",
+      "shMonUnstakeFeePercent": "0.702747",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-18T11:03:23.117Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114452824,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "6931133928512460350000000",
+      "shMonUnstakeFeePercent": "0.693113",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-18T14:33:48.650Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114494647,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "7119968580996992810000000",
+      "shMonUnstakeFeePercent": "0.711996",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-18T18:05:21.456Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114536670,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "7078330244700648300000000",
+      "shMonUnstakeFeePercent": "0.707833",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-18T20:41:53.912Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114567685,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "7013660962906965590000000",
+      "shMonUnstakeFeePercent": "0.701366",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-18T23:11:22.923Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114597299,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "7217445986166476770000000",
+      "shMonUnstakeFeePercent": "0.721744",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-19T01:16:08.027Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114621992,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "7170937120210430180000000",
+      "shMonUnstakeFeePercent": "0.717093",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    },
+    {
+      "readAt": "2026-10-19T06:16:33.636Z",
+      "ok": true,
+      "rpc": "https://rpc.monad.xyz",
+      "block": 114681488,
+      "baseFeeWei": "100000000000",
+      "baseFeeGwei": "100",
+      "shMonUnstakeFeeRay": "7116203680342529670000000",
+      "shMonUnstakeFeePercent": "0.71162",
+      "note": "Public read of block, base fee, and shMON unstake fee. This line is not a route and it is not a profit."
+    }
+  ]
+}

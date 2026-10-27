@@ -21,6 +21,7 @@ jobs:
         env:
           SITE_URL: ${{ vars.SITE_URL }}
           GSC_VERIFICATION: ${{ vars.GSC_VERIFICATION }}
+          MONAD_RPC_URL: ${{ secrets.MONAD_RPC_URL }}
         run: node scripts/build-site.mjs || (sleep 60; node scripts/build-site.mjs)
       - name: Sanity — refuse to deploy an empty or broken build
         run: |

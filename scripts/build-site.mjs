@@ -46,6 +46,7 @@ cpSync('node_modules/lightweight-charts/LICENSE', `${OUT}/vendor/LIGHTWEIGHT-CHA
 for (const f of ['blocks.json', 'AGENTS.md']) cpSync(f, `${OUT}/${f}`);
 writeFileSync(`${OUT}/sw.js`, readFileSync(`${OUT}/sw.js`, 'utf8').replace('__BUILD__', now.replace(/\D/g, '').slice(0, 14)));
 writeFileSync(`${OUT}/tools/index.html`, readFileSync(`${OUT}/tools/index.html`, 'utf8').replaceAll('__SITE__', site));
+writeFileSync(`${OUT}/wallet/index.html`, readFileSync(`${OUT}/wallet/index.html`, 'utf8').replaceAll('__SITE__', site));
 writeFileSync(`${OUT}/.nojekyll`, '');
 writeFileSync(`${OUT}/mm-origin.json`, JSON.stringify({ repo: 'Blockchains/memecoin-markets', built: now, canonical: site }));
 
@@ -91,6 +92,7 @@ const d = buildData(col.tokens, { built: now, trending: col.trending, boosted: c
 d.chains = Object.entries(d.tokens.filter((t) => t.chain && !t.stale).reduce((a, t) => ((a[t.chain] = (a[t.chain] || 0) + 1), a), {})).filter(([, n]) => n >= 5).sort((a, b) => b[1] - a[1]).map(([ch]) => ch);
 const { urls, tokenCount, pages } = writePages(OUT, c, d);
 urls.push(['tools/', 0.6]);
+urls.push(['wallet/', 0.6]);
 const extPut = (path, html, { priority = 0.6 } = {}) => { mkdirSync(`${OUT}/${path}`, { recursive: true }); writeFileSync(`${OUT}/${path}index.html`, html); urls.push([path, priority]); };
 const extOut = writeExtPages(extPut, c, d, ext);
 
@@ -113,6 +115,27 @@ write('categories.json', { categories: cats.map(([slug, name]) => ({ slug, name,
 for (const t of d.tokens) if (t.address) write(`token/${t.chain}/${t.address}.json`, { token: { ...slimTok(t), pools: t.pools || [], links: t.links || [], linkCheck: t.linkCheck || null, holdersDist: t.gt?.holders || null, authorities: t.gt ? { mint: t.gt.mintAuthority, freeze: t.gt.freezeAuthority } : null, ath: t.ath ?? null, athDate: t.athDate || null, spark7d: t.spark || null, pumpfun: t.pumpfun || null, raydium: t.raydium || null, sellImpact: t.sellImpact || null, tokenLists: t.lists || null, scamCheck: t.scamCheck || null, logoSvg: t.logoSvg ? site + t.logoSvg : null }, scan: d.scans[t.id] || null });
 const mini = (t) => ({ id: t.id, url: site + t.path, name: t.name, symbol: t.symbol, chain: t.chain, address: t.address, mcap: t.mcap ?? null, liq: t.liq ?? null });
 write('pumpfun.json', { source: 'pump.fun bonding curves decoded on-chain with the IDL from Blockchains/pump-public-docs; pools from GeckoTerminal', idl: ext.board.idl || null, initialRealTokenReserves: ext.board.initialRealTokenReserves || null, curve: ext.board.curve, graduated: ext.board.graduated, ranked: extOut.ranked.map((t) => ({ ...mini(t), pumpfun: t.pumpfun })) });
+// Monad (chain 143) on-chain snapshot: PoolCreated/PairCreated + v3 Swap logs via batched eth_getLogs.
+// Public rpc.monad.xyz (100-block windows) by default; MONAD_RPC_URL (optional Actions secret, e.g. a QuickNode URL) widens windows to 1000. Never logged.
+if (!OFFLINE) {
+  const { newPairs, recentSwaps, PUBLIC_RPC } = await import('../src/sources/monad-rpc.js');
+  const qn = process.env.MONAD_RPC_URL || '';
+  const via = qn ? 'private RPC (MONAD_RPC_URL)' : 'public rpc.monad.xyz';
+  const win = qn ? 1000 : 100;
+  for (const [file, fn, blocks] of [['monad-pairs.json', newPairs, qn ? 200000 : 20000], ['monad-swaps.json', recentSwaps, qn ? 3000 : 600]]) {
+    let r = null;
+    for (const u of qn ? [qn, PUBLIC_RPC] : [PUBLIC_RPC]) { try { r = await fn({ url: u, blocks: u === qn ? blocks : Math.min(blocks, 20000), window: u === qn ? win : 100 }); r.via = u === qn ? via : 'public rpc.monad.xyz'; break; } catch (e) { errors[file] = String(e.message).replace(/https?:\/\/\S+/g, '<rpc>').slice(0, 160); } }
+    write(file, r ? { source: `eth_getLogs (JSON-RPC batch) via ${r.via}; fallback for other chains: DexScreener/GeckoTerminal v1/new-pairs.json`, ...r } : { source: 'unavailable', fallback: 'v1/new-pairs.json', count: 0 });
+  }
+}
+extPut('monad/', layout(c, { path: 'monad/', title: 'Monad live new pairs and swaps — memecoin.markets', description: 'Real-time Monad (chain 143) new pools and DEX swaps read straight from chain logs: batched eth_getLogs plus a live WebSocket feed. Read-only, not advice.', body: `<p class="muted" data-testid="alpha">Alpha · unaudited contract · only deposit what you're happy to lose</p>
+<h1>Monad live: new pairs and swaps</h1>
+<p class="muted">Read from chain 143 logs (PoolCreated / PairCreated and Uniswap v3 / PancakeSwap v3 Swap) with one JSON-RPC batch of <code>eth_getLogs</code> windows, then a live <code>eth_subscribe</code> WebSocket. Snapshot: <a href="../v1/monad-pairs.json">monad-pairs.json</a> · <a href="../v1/monad-swaps.json">monad-swaps.json</a>. Other chains: <a href="../new-pairs/">new pairs</a> (DexScreener / GeckoTerminal). Evidence, not a buy signal.</p>
+<p id="ml-state" class="muted" data-testid="monad-live-state">Loading…</p>
+<section class="card"><h2>New pools</h2><table><thead><tr><th>Block</th><th>DEX</th><th>Pair</th><th>Fee</th><th>Pool</th></tr></thead><tbody id="ml-pairs"></tbody></table></section>
+<section class="card"><h2>Busiest pools (recent swaps)</h2><table><thead><tr><th>Pool</th><th>Swaps</th></tr></thead><tbody id="ml-busy"></tbody></table></section>
+<section class="card"><h2>Latest swaps <span id="ml-live" class="muted"></span></h2><table><thead><tr><th>Block</th><th>DEX</th><th>Pool</th><th>Tx</th></tr></thead><tbody id="ml-swaps"></tbody></table></section>
+<script type="module" src="../monad-live.js"></script>` }), { priority: 0.6 });
 write('sell-depth.json', { source: 'Jupiter lite API /swap/v1/quote (read-only), schema per Blockchains/jupiter-quote-api-node', rows: extOut.depth.map(({ t }) => ({ ...mini(t), sellImpact: t.sellImpact, raydium: t.raydium ? { count: t.raydium.count, tvl: t.raydium.tvl, burnedPct: t.raydium.burnedPct } : null })) });
 write('token-lists.json', { lists: ext.listMeta, sources: ['Blockchains/tokenLists', 'Blockchains/default-token-list', 'Blockchains/scam-database', 'Blockchains/eth-phishing-detect'], flagged: extOut.flaggedRows.map((t) => ({ ...mini(t), scamCheck: t.scamCheck })), rows: extOut.listedRows.map((t) => ({ ...mini(t), lists: t.lists })) });
 // Embeddable SVG safety badges (free, backlink-worthy): /badge/{chain}/{address}.svg
@@ -135,6 +158,7 @@ const endpoints = [
   ['v1/token/{chain}/{address}.json', 'One token: market data, pools, links + phishing check, holders distribution, authorities, 7d sparkline and latest safety scan'],
   ['v1/trending.json', 'GeckoTerminal trending (organic) + DexScreener boosts (paid, labelled)'],
   ['v1/new-pairs.json', 'Pools created in the last 72h with ≥ $1K liquidity'],
+  ['v1/monad-pairs.json', 'Monad (143) pools created on-chain (PoolCreated/PairCreated logs, batched eth_getLogs)'], ['v1/monad-swaps.json', 'Monad (143) latest v3 swaps + busiest pools from Swap logs'],
   ['v1/gainers.json', 'Top 24h gainers (volume/liquidity filtered)'], ['v1/losers.json', 'Top 24h losers (volume/liquidity filtered)'],
   ['v1/categories.json', 'Meme categories with member token ids'],
   ['v1/radar-solana.json', 'Newest Solana pools (GeckoTerminal) + DexScreener profiles/boosts with quick flags'], ['v1/radar-base.json', 'Same radar for Base'],
