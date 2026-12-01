@@ -19,7 +19,7 @@ Free, open-source **CoinMarketCap-style memecoin tracker** for **[memecoin.marke
 
 SEO: unique title/description/canonical/OG/Twitter per page, JSON-LD (`WebSite`+`SearchAction`, `Organization`, `CollectionPage`+`ItemList`, `BreadcrumbList`, `FinancialProduct` per token, `Article` per guide), `sitemap.xml` (every indexable page), `robots.txt`, `llms.txt`, thin pages `noindex`. Canonical host switches to `https://memecoin.markets/` automatically once that domain serves this build (`/mm-origin.json`), or set the `SITE_URL` repo variable. Search Console meta tag via the `GSC_VERIFICATION` repo variable.
 
-Slug API (for memecoin.markets and embeds): [`v1/tokens/index.json`](https://blockchains.github.io/memecoin-markets/v1/tokens/index.json) and `v1/tokens/{slug}.json` for every ranked token; daily lists at `v1/lists/{new-today,gainers-24h,safest-solana,top-100}.json` (a `rugs-24h` list is not published — there is no rug-at timestamp, only a current `FAIL` verdict); `v1/compare/pairs.json` (top 50 market-cap pairs); embeddable badges at `v1/badge/{slug}.svg` ([docs/BADGE.md](docs/BADGE.md)). A daily Actions dispatch also rebuilds and resubmits IndexNow.
+Slug API (for memecoin.markets and embeds): [`v1/tokens/index.json`](https://blockchains.github.io/memecoin-markets/v1/tokens/index.json) and `v1/tokens/{slug}.json` for every ranked token; daily lists at `v1/lists/{new-today,gainers-24h,safest-solana,top-100,rugs-24h}.json` (rugs-24h is filled from recorded verdict transitions to FAIL, and stays empty until history has one); `v1/compare/pairs.json` (top 50 market-cap pairs); embeddable badges at `v1/badge/{slug}.svg` ([docs/BADGE.md](docs/BADGE.md)). A daily Actions dispatch also rebuilds and resubmits IndexNow.
 
 Refresh: GitHub Actions rebuilds every 30 minutes; holders/scans/pools/assets are refreshed on a rolling budget carried in `v1/state.json`, so free rate limits are respected. Offline: service worker keeps the shell, rankings, visited token pages, watchlist and the UK tax calculator.
 
@@ -44,6 +44,26 @@ Eight new Blockchains forks, all keyless, each operated by the build/SDK/MCP (de
 | Portfolio | Holdings valued in USD and GBP; wallet import with your RPC | Jupiter, Chainlink GBP/USD (onetouchswitch-bridge) |
 
 Policy `policy-v1.1` matches the live desk: $150 pool liquidity bar, top-10 ≤ 80 %, mint and freeze clean. **A pass is not a buy. Not financial or tax advice.** Nothing here signs or trades.
+
+## Use the data
+
+All feeds are static JSON (CORS `*`), MIT licensed, rebuilt about every 30 minutes from free public sources. Methodology: [`v1/methodology.json`](https://blockchains.github.io/memecoin-markets/v1/methodology.json) and [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+
+```bash
+# Ranked tokens + per-token checks and score
+curl -sS https://blockchains.github.io/memecoin-markets/v1/tokens/index.json
+curl -sS https://blockchains.github.io/memecoin-markets/v1/tokens/bonk.json
+
+# Daily report, history, open dataset, CSV
+curl -sS https://blockchains.github.io/memecoin-markets/v1/reports/latest.json
+curl -sS https://blockchains.github.io/memecoin-markets/v1/history/bonk.json
+curl -sS https://blockchains.github.io/memecoin-markets/v1/dataset.json
+curl -sS https://blockchains.github.io/memecoin-markets/v1/export/tokens.csv
+```
+
+Citation: Blockchain Lab. *memecoin.markets ranked memecoin market and safety dataset.* MIT. https://blockchains.github.io/memecoin-markets/v1/dataset.json
+
+Schemas: [`v1/schema/`](https://blockchains.github.io/memecoin-markets/v1/schema/). Shields badge: `https://img.shields.io/endpoint?url=https://blockchains.github.io/memecoin-markets/v1/badge/bonk.json`.
 
 ## Use
 

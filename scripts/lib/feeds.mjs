@@ -1,6 +1,12 @@
 // Slug-based JSON feeds, compare pairs and embeddable badges for the Pages API.
 // Pure functions; the build writes the files. No network, no paid APIs.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
+import {
+  enrichRanked, rugsFromHistory, buildChains, buildCategories, buildReport, atomFeed,
+  methodologyDoc, tokensCsv, datasetJson, badgeJson, badgeSvg as authorityBadgeSvg,
+  schemaBundle, CATEGORY_RULES,
+} from './authority.mjs';
+
 
 const BADGE_COL = { CLEAR: '#16a34a', DESK_PASS: '#65a30d', INCOMPLETE: '#ca8a04', FAIL: '#dc2626' };
 const SAFE = new Set(['CLEAR', 'DESK_PASS']);
@@ -75,12 +81,8 @@ const slim = (t) => ({
   path: t.path || null,
 });
 
-// lists that can be built honestly from fields on the ranked rows.
-// rugs-24h is omitted: there is a current scan verdict (FAIL) but no rug-at / verdict-changed-at timestamp.
-// createdAt is pool/launch time, not when a token was flagged.
-export const OMITTED_LISTS = [
-  { id: 'rugs-24h', reason: 'No rug-at timestamp exists. verdict=FAIL is the current safety scan, not when a token was rugged. For currently flagged tokens, filter v1/tokens/index.json where verdict is FAIL.' },
-];
+// rugs-24h is published from stored verdict transitions (see authority.mjs). Empty until history records one.
+export const OMITTED_LISTS = [];
 
 export function buildLists(ranked, { now } = {}) {
   const nowMs = Date.parse(now || new Date().toISOString());
@@ -118,12 +120,7 @@ export function xmlEsc(x) {
 }
 
 export function badgeSvg(t) {
-  const v = verdictOf(t) || 'UNSCANNED';
-  const label = 'Scanned on memecoin.markets';
-  const w1 = 8 + label.length * 6.4;
-  const w2 = 12 + v.length * 7;
-  const w = w1 + w2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="20" role="img" aria-label="${xmlEsc(label)}: ${xmlEsc(v)}"><title>${xmlEsc((t.symbol || t.name || t.slug || 'token') + ' — ' + label + ': ' + v)}</title><rect width="${w1}" height="20" fill="#1f2937"/><rect x="${w1}" width="${w2}" height="20" fill="${BADGE_COL[v] || '#6b7280'}"/><g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="6" y="14">${xmlEsc(label)}</text><text x="${w1 + 6}" y="14">${xmlEsc(v)}</text></g></svg>`;
+  return authorityBadgeSvg({ ...t, verdict: verdictOf(t) }, xmlEsc);
 }
 
 export function tokenRecord(t, { site }) {
@@ -149,22 +146,37 @@ export function tokenRecord(t, { site }) {
     holders: t.holders ?? t.gt?.holders?.count ?? null,
     top10Pct: t.top10Pct ?? t.gt?.holders?.dist?.top_10 ?? null,
     verdict: verdictOf(t),
+    score: t.score ?? null,
+    scannedAt: t.scannedAt || null,
+    verdictChangedAt: t.verdictChangedAt || null,
+    checks: t.checks || [],
+    categories: t.categories || [],
     sources: t.sources || [],
     path: t.path || null,
     url: site && t.path ? site + t.path : null,
     marketUrl: `https://memecoin.markets/token/${t.slug}`,
     badge: site ? `${site}v1/badge/${t.slug}.svg` : null,
+    badgeJson: site ? `${site}v1/badge/${t.slug}.json` : null,
+    history: site ? `${site}v1/history/${t.slug}.json` : null,
     detail: t.address && t.chain && site ? `${site}v1/token/${t.chain}/${t.address}.json` : null,
   };
 }
 
-export function writeFeeds(OUT, { site, write, ranked, now }) {
+export function writeFeeds(OUT, { site, write, ranked, now, scans = {}, prevAuthority = {} } = {}) {
   assignSlugs(ranked);
+  const prevHistory = prevAuthority.history || {};
+  const history = enrichRanked(ranked, { scans, now, prevHistory });
   const lists = buildLists(ranked, { now });
+  lists['rugs-24h'] = rugsFromHistory(ranked, history, { now });
   const pairs = buildPairs(ranked, { limit: 50 });
+  const chains = buildChains(ranked);
+  const categories = buildCategories(ranked);
+  const report = buildReport(ranked, { now, lists, chainIndex: chains.index, rugs: lists['rugs-24h'] });
+  const reportIndex = [...(prevAuthority.reports || []).filter((r) => r.date !== report.date), { date: report.date, generated_at: report.generated_at, count: report.count, mcap: report.mcap, newlyFlaggedFail: report.newlyFlaggedFail.length }].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 90);
+
   write('tokens/index.json', {
     count: ranked.length,
-    tokens: ranked.map((t) => ({ slug: t.slug, name: t.name, symbol: t.symbol, chain: t.chain || null, mcap: t.mcap ?? null, verdict: verdictOf(t) })),
+    tokens: ranked.map((t) => ({ slug: t.slug, name: t.name, symbol: t.symbol, chain: t.chain || null, mcap: t.mcap ?? null, verdict: verdictOf(t), score: t.score ?? null, verdictChangedAt: t.verdictChangedAt || null })),
   });
   for (const t of ranked) write(`tokens/${t.slug}.json`, { token: tokenRecord(t, { site }) });
   write('lists/index.json', {
@@ -173,12 +185,43 @@ export function writeFeeds(OUT, { site, write, ranked, now }) {
   });
   for (const [id, data] of Object.entries(lists)) write(`lists/${id}.json`, data);
   write('compare/pairs.json', pairs);
+
+  write('methodology.json', methodologyDoc({ site }));
+  write('chains/index.json', { rule: 'Grouped by the chain field on the ranking row; missing chain → unspecified.', chains: chains.index });
+  for (const [chain, body] of Object.entries(chains.files)) write(`chains/${chain}.json`, body);
+  write('categories/index.json', { rule: categories.rule, categories: categories.index });
+  for (const [id, body] of Object.entries(categories.files)) write(`categories/${id}.json`, body);
+
+  for (const [slug, h] of Object.entries(history)) write(`history/${slug}.json`, { slug, verdictChangedAt: h.verdictChangedAt || null, points: h.points });
+  write(`reports/${report.date}.json`, report);
+  write('reports/latest.json', report);
+  write('reports/index.json', { latest: report.date, reports: reportIndex });
+
+  const reportsForFeed = [report, ...reportIndex.filter((r) => r.date !== report.date).map((r) => ({ ...r, mcapChange24h: null, newlyFlaggedFail: { length: r.newlyFlaggedFail } }))];
+  mkdirSync(`${OUT}/v1/reports`, { recursive: true });
+  writeFileSync(`${OUT}/v1/reports/feed.xml`, atomFeed(reportsForFeed, { site, now }));
+
+  write('dataset.json', datasetJson({ site, now, ranked, history, reports: reportIndex, lists }));
+  mkdirSync(`${OUT}/v1/export`, { recursive: true });
+  writeFileSync(`${OUT}/v1/export/tokens.csv`, tokensCsv(ranked));
+  const schemas = schemaBundle();
+  mkdirSync(`${OUT}/v1/schema`, { recursive: true });
+  write('schema/index.json', { schemas: Object.keys(schemas).map((name) => ({ name, url: `${site}v1/schema/${name}` })) });
+  for (const [name, body] of Object.entries(schemas)) writeFileSync(`${OUT}/v1/schema/${name}`, JSON.stringify(body, null, 2));
+
+  write('authority-state.json', { history, reports: reportIndex });
+  if (existsSync('docs/METHODOLOGY.md')) { mkdirSync(`${OUT}/docs`, { recursive: true }); copyFileSync('docs/METHODOLOGY.md', `${OUT}/docs/METHODOLOGY.md`); }
+
   let badges = 0;
   for (const t of ranked) {
     if (!t.slug || !/^[a-z0-9-]+$/.test(t.slug)) continue;
     mkdirSync(`${OUT}/v1/badge`, { recursive: true });
     writeFileSync(`${OUT}/v1/badge/${t.slug}.svg`, badgeSvg(t));
+    writeFileSync(`${OUT}/v1/badge/${t.slug}.json`, JSON.stringify(badgeJson(t)));
     badges += 1;
   }
-  return { slugs: ranked.length, lists: Object.keys(lists), omitted: OMITTED_LISTS.map((x) => x.id), pairs: pairs.count, badges };
+  return {
+    slugs: ranked.length, lists: Object.keys(lists), omitted: OMITTED_LISTS.map((x) => x.id), pairs: pairs.count, badges,
+    history: Object.keys(history).length, rugs24h: lists['rugs-24h'].count, report: report.date, chains: chains.index.length, categories: categories.index.length,
+  };
 }

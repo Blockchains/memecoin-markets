@@ -55,7 +55,7 @@ jobs:
           set -e
           B=https://blockchains.github.io/memecoin-markets
           sleep 20
-          for f in v1/pumpfun.json v1/sell-depth.json v1/token-lists.json v1/index.json v1/markets.json v1/tokens-index.json v1/tokens/index.json v1/lists/index.json v1/lists/top-100.json v1/lists/new-today.json v1/lists/gainers-24h.json v1/lists/safest-solana.json v1/compare/pairs.json lib/index.js llms.txt llms-full.txt robots.txt sitemap.xml badge/solana/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263.svg; do
+          for f in v1/pumpfun.json v1/sell-depth.json v1/token-lists.json v1/index.json v1/markets.json v1/tokens-index.json v1/tokens/index.json v1/lists/index.json v1/lists/top-100.json v1/lists/new-today.json v1/lists/gainers-24h.json v1/lists/safest-solana.json v1/lists/rugs-24h.json v1/compare/pairs.json v1/methodology.json v1/dataset.json v1/export/tokens.csv v1/schema/token.json v1/reports/latest.json v1/reports/feed.xml v1/chains/index.json v1/categories/index.json v1/authority-state.json docs/METHODOLOGY.md lib/index.js llms.txt llms-full.txt robots.txt sitemap.xml badge/solana/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263.svg; do
             curl -sSf --retry 8 --retry-all-errors --retry-delay 10 -D /tmp/h "$B/$f" -o /tmp/b; grep -qi 'access-control-allow-origin: \*' /tmp/h; echo "ok $f $(wc -c </tmp/b) bytes"
           done
           python3 - <<'PY'
@@ -71,6 +71,17 @@ jobs:
           pairs=json.load(urllib.request.urlopen(B+'/v1/compare/pairs.json', timeout=30))
           assert pairs['count']>=1 and pairs['pairs'][0]['slug'].count('-vs-')==1
           print('ok pairs', pairs['count'])
+          tok=json.load(urllib.request.urlopen(B+f'/v1/tokens/{slug}.json', timeout=30))['token']
+          assert 'checks' in tok and 'score' in tok
+          for path in (f'v1/history/{slug}.json', f'v1/badge/{slug}.json'):
+              r=urllib.request.urlopen(B+'/'+path, timeout=30)
+              assert r.status==200 and r.read(), path
+              print('ok', path)
+          meth=json.load(urllib.request.urlopen(B+'/v1/methodology.json', timeout=30))
+          assert meth.get('checks') and meth.get('verdictRule')
+          rep=json.load(urllib.request.urlopen(B+'/v1/reports/latest.json', timeout=30))
+          assert rep.get('date') and 'mcap' in rep and 'scanShare' in rep
+          print('ok methodology+report', rep['date'])
           PY
           for p in "" token/solana/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/ trending/ new/ gainers/ guides/uk-memecoin-tax/ guides/how-to-buy-memecoins-safely-uk/ guides/mint-and-freeze-authority-explained/ tools/ pumpfun/ sell-depth/ token-lists/; do
             code=$(curl -s -o /tmp/p -w '%{http_code}' --retry 5 --retry-all-errors "$B/$p"); grep -q '<link rel="canonical"' /tmp/p; echo "$code /$p"; test "$code" = 200

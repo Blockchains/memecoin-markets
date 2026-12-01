@@ -36,6 +36,9 @@ const c = { site, built: now, gsc: process.env.GSC_VERIFICATION || '' };
 let prev = {};
 if (process.env.PREV_STATE_FILE && existsSync(process.env.PREV_STATE_FILE)) prev = JSON.parse(readFileSync(process.env.PREV_STATE_FILE, 'utf8'));
 else if (!OFFLINE) { try { const r = await fetch(PAGES + 'v1/state.json', { signal: AbortSignal.timeout(30000) }); if (r.ok) prev = await r.json(); } catch { /* first build */ } }
+let prevAuthority = { history: {}, reports: [] };
+if (process.env.PREV_AUTHORITY_FILE && existsSync(process.env.PREV_AUTHORITY_FILE)) prevAuthority = JSON.parse(readFileSync(process.env.PREV_AUTHORITY_FILE, 'utf8'));
+else if (!OFFLINE) { try { const r = await fetch(PAGES + 'v1/authority-state.json', { signal: AbortSignal.timeout(30000) }); if (r.ok) prevAuthority = await r.json(); } catch { /* first history/report day */ } }
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}/v1/token`, { recursive: true });
@@ -107,7 +110,7 @@ writeFileSync(`${OUT}/404.html`, layout(c, { path: '', title: 'Page not found �
 // ---- JSON API ----
 const slimTok = (t) => ({ id: t.id, path: t.path, url: site + t.path, name: t.name, symbol: t.symbol, chain: t.chain, address: t.address, cg: t.cg || null, image: t.image || null, rank: t.rank || null, priceUsd: t.priceUsd ?? null, mcap: t.mcap ?? null, fdv: t.fdv ?? null, vol24: t.vol24 ?? null, liq: t.liq ?? null, ch1h: t.ch1h ?? null, ch24h: t.ch24h ?? null, ch7d: t.ch7d ?? null, createdAt: t.createdAt || null, cats: t.cats || [], holders: t.gt?.holders?.count ?? null, top10Pct: t.gt?.holders?.dist?.top_10 ?? null, verdict: t.scan?.verdict || null, sources: t.sources });
 write('markets.json', { count: d.ranked.length, rows: d.ranked.map(slimTok) });
-const feeds = writeFeeds(OUT, { site, write, ranked: d.ranked.map((t) => ({ ...slimTok(t), scan: t.scan, gt: t.gt, slug: undefined })), now });
+const feeds = writeFeeds(OUT, { site, write, OUT, now, scans: d.scans || {}, prevAuthority, ranked: d.ranked.map((t) => ({ ...slimTok(t), scan: d.scans?.[t.id] || t.scan || null, gt: t.gt, cats: t.cats || [], slug: undefined })) });
 write('tokens-index.json', { count: d.tokens.length, fields: ['id', 'path', 'name', 'symbol', 'chain', 'address', 'image', 'priceUsd', 'mcap', 'ch24h', 'vol24', 'liq', 'rank', 'verdict'], tokens: d.tokens.filter((t) => !t.stale || t.rank).map((t) => [t.id, t.path, t.name, t.symbol, t.chain, t.address, t.image || null, t.priceUsd ?? null, t.mcap ?? null, t.ch24h ?? null, t.vol24 ?? null, t.liq ?? null, t.rank || null, t.scan?.verdict || null]) });
 write('trending.json', { rows: d.trendingRows.map(slimTok), boosted_paid: d.boostedRows.map(slimTok) });
 write('new-pairs.json', { rows: d.fresh.map(slimTok) });
@@ -159,13 +162,26 @@ const endpoints = [
   ['v1/tokens-index.json', 'Compact index of every token page (search/watchlist)'],
   ['v1/tokens/index.json', 'Slug index of every ranked token: slug, name, symbol, chain, mcap, safety verdict'],
   ['v1/tokens/{slug}.json', 'One ranked token by stable URL slug (price, mcap, liquidity, holders, verdict)'],
-  ['v1/lists/index.json', 'Daily list catalog (new-today, gainers-24h, safest-solana, top-100). rugs-24h is omitted: no rug-at timestamp'],
+  ['v1/lists/index.json', 'Daily list catalog (new-today, gainers-24h, safest-solana, top-100, rugs-24h from recorded FAIL transitions)'],
   ['v1/lists/new-today.json', 'Ranked tokens with createdAt in the last 24 hours'],
   ['v1/lists/gainers-24h.json', 'Ranked tokens with a 24h price-change figure, largest first'],
   ['v1/lists/safest-solana.json', 'Solana tokens whose current safety verdict is CLEAR or DESK_PASS'],
   ['v1/lists/top-100.json', 'Top 100 ranked tokens by market cap'],
+  ['v1/lists/rugs-24h.json', 'Tokens whose stored history records a verdict transition to FAIL in the last 24 hours (empty until one is recorded)'],
   ['v1/compare/pairs.json', 'Top 50 market-cap comparison pairs (slug-a-vs-slug-b)'],
-  ['v1/badge/{slug}.svg', 'Embeddable “Scanned on memecoin.markets” SVG badge with the token’s real verdict'],
+  ['v1/badge/{slug}.svg', 'Embeddable “Scanned on memecoin.markets” SVG badge with verdict, score and last-checked date'],
+  ['v1/badge/{slug}.json', 'shields.io endpoint-badge JSON (schemaVersion 1) for the same verdict, score and date'],
+  ['v1/methodology.json', 'Every safety check, its weight, pass/fail rule, data source and the score formula (policy-v1.1)'],
+  ['v1/history/{slug}.json', 'Append-only daily snapshots (price, mcap, liq, holders, verdict) and verdictChangedAt'],
+  ['v1/reports/latest.json', 'Daily market report: total mcap, implied 24h change, gainers, losers, new launches, new FAIL flags, chain and clear share'],
+  ['v1/reports/{YYYY-MM-DD}.json', 'Dated daily report'],
+  ['v1/reports/feed.xml', 'Atom feed of daily reports'],
+  ['v1/chains/{chain}.json', 'Ranked tokens grouped by chain (missing chain → unspecified)'],
+  ['v1/categories/{id}.json', 'Categories (dog, cat, frog, AI, …) from CoinGecko tags or a documented name/symbol rule'],
+  ['v1/dataset.json', 'schema.org Dataset metadata, license, update frequency and record counts'],
+  ['v1/export/tokens.csv', 'CSV export of every ranked token'],
+  ['v1/schema/{name}.json', 'JSON Schema for the published feeds'],
+  ['docs/METHODOLOGY.md', 'Human-readable methodology'],
   ['v1/token/{chain}/{address}.json', 'One token: market data, pools, links + phishing check, holders distribution, authorities, 7d sparkline and latest safety scan'],
   ['v1/trending.json', 'GeckoTerminal trending (organic) + DexScreener boosts (paid, labelled)'],
   ['v1/new-pairs.json', 'Pools created in the last 72h with ≥ $1K liquidity'],
