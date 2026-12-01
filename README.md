@@ -19,6 +19,8 @@ Free, open-source **CoinMarketCap-style memecoin tracker** for **[memecoin.marke
 
 SEO: unique title/description/canonical/OG/Twitter per page, JSON-LD (`WebSite`+`SearchAction`, `Organization`, `CollectionPage`+`ItemList`, `BreadcrumbList`, `FinancialProduct` per token, `Article` per guide), `sitemap.xml` (every indexable page), `robots.txt`, `llms.txt`, thin pages `noindex`. Canonical host switches to `https://memecoin.markets/` automatically once that domain serves this build (`/mm-origin.json`), or set the `SITE_URL` repo variable. Search Console meta tag via the `GSC_VERIFICATION` repo variable.
 
+Slug API (for memecoin.markets and embeds): [`v1/tokens/index.json`](https://blockchains.github.io/memecoin-markets/v1/tokens/index.json) and `v1/tokens/{slug}.json` for every ranked token; daily lists at `v1/lists/{new-today,gainers-24h,safest-solana,top-100}.json` (a `rugs-24h` list is not published — there is no rug-at timestamp, only a current `FAIL` verdict); `v1/compare/pairs.json` (top 50 market-cap pairs); embeddable badges at `v1/badge/{slug}.svg` ([docs/BADGE.md](docs/BADGE.md)). A daily Actions dispatch also rebuilds and resubmits IndexNow.
+
 Refresh: GitHub Actions rebuilds every 30 minutes; holders/scans/pools/assets are refreshed on a rolling budget carried in `v1/state.json`, so free rate limits are respected. Offline: service worker keeps the shell, rankings, visited token pages, watchlist and the UK tax calculator.
 
 ## Memecoin repo forks (v0.3)

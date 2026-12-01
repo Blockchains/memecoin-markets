@@ -11,6 +11,7 @@ import { buildData, writePages, seoFiles } from './lib/pages.mjs';
 import { layout } from './lib/render.mjs';
 import { enrichExtras } from './lib/extras.mjs';
 import { writeExtPages } from './lib/ext-pages.mjs';
+import { writeFeeds } from './lib/feeds.mjs';
 
 // IndexNow ownership key: public by design (served at /<key>.txt), not a secret.
 const INDEXNOW_KEY = readdirSync('web').find((f) => /^[0-9a-f]{32}\.txt$/.test(f))?.slice(0, 32);
@@ -106,6 +107,7 @@ writeFileSync(`${OUT}/404.html`, layout(c, { path: '', title: 'Page not found �
 // ---- JSON API ----
 const slimTok = (t) => ({ id: t.id, path: t.path, url: site + t.path, name: t.name, symbol: t.symbol, chain: t.chain, address: t.address, cg: t.cg || null, image: t.image || null, rank: t.rank || null, priceUsd: t.priceUsd ?? null, mcap: t.mcap ?? null, fdv: t.fdv ?? null, vol24: t.vol24 ?? null, liq: t.liq ?? null, ch1h: t.ch1h ?? null, ch24h: t.ch24h ?? null, ch7d: t.ch7d ?? null, createdAt: t.createdAt || null, cats: t.cats || [], holders: t.gt?.holders?.count ?? null, top10Pct: t.gt?.holders?.dist?.top_10 ?? null, verdict: t.scan?.verdict || null, sources: t.sources });
 write('markets.json', { count: d.ranked.length, rows: d.ranked.map(slimTok) });
+const feeds = writeFeeds(OUT, { site, write, ranked: d.ranked.map((t) => ({ ...slimTok(t), scan: t.scan, gt: t.gt, slug: undefined })), now });
 write('tokens-index.json', { count: d.tokens.length, fields: ['id', 'path', 'name', 'symbol', 'chain', 'address', 'image', 'priceUsd', 'mcap', 'ch24h', 'vol24', 'liq', 'rank', 'verdict'], tokens: d.tokens.filter((t) => !t.stale || t.rank).map((t) => [t.id, t.path, t.name, t.symbol, t.chain, t.address, t.image || null, t.priceUsd ?? null, t.mcap ?? null, t.ch24h ?? null, t.vol24 ?? null, t.liq ?? null, t.rank || null, t.scan?.verdict || null]) });
 write('trending.json', { rows: d.trendingRows.map(slimTok), boosted_paid: d.boostedRows.map(slimTok) });
 write('new-pairs.json', { rows: d.fresh.map(slimTok) });
@@ -155,6 +157,15 @@ writeFileSync(`${OUT}/v1/state.json`, JSON.stringify({ generated_at: now, tokens
 const endpoints = [
   ['v1/markets.json', 'All ranked memecoins (market cap order): price, mcap, FDV, volume, DEX liquidity, 1h/24h/7d change, holders, top-10 %, safety verdict'],
   ['v1/tokens-index.json', 'Compact index of every token page (search/watchlist)'],
+  ['v1/tokens/index.json', 'Slug index of every ranked token: slug, name, symbol, chain, mcap, safety verdict'],
+  ['v1/tokens/{slug}.json', 'One ranked token by stable URL slug (price, mcap, liquidity, holders, verdict)'],
+  ['v1/lists/index.json', 'Daily list catalog (new-today, gainers-24h, safest-solana, top-100). rugs-24h is omitted: no rug-at timestamp'],
+  ['v1/lists/new-today.json', 'Ranked tokens with createdAt in the last 24 hours'],
+  ['v1/lists/gainers-24h.json', 'Ranked tokens with a 24h price-change figure, largest first'],
+  ['v1/lists/safest-solana.json', 'Solana tokens whose current safety verdict is CLEAR or DESK_PASS'],
+  ['v1/lists/top-100.json', 'Top 100 ranked tokens by market cap'],
+  ['v1/compare/pairs.json', 'Top 50 market-cap comparison pairs (slug-a-vs-slug-b)'],
+  ['v1/badge/{slug}.svg', 'Embeddable “Scanned on memecoin.markets” SVG badge with the token’s real verdict'],
   ['v1/token/{chain}/{address}.json', 'One token: market data, pools, links + phishing check, holders distribution, authorities, 7d sparkline and latest safety scan'],
   ['v1/trending.json', 'GeckoTerminal trending (organic) + DexScreener boosts (paid, labelled)'],
   ['v1/new-pairs.json', 'Pools created in the last 72h with ≥ $1K liquidity'],
@@ -178,4 +189,4 @@ writeFileSync(`${OUT}/indexnow.json`, JSON.stringify({ key: INDEXNOW_KEY, keyLoc
 // Full-text search index (Pagefind, MIT) over the generated HTML.
 if (process.env.PAGEFIND !== '0') { try { execFileSync('npx', ['-y', 'pagefind', '--site', OUT, '--glob', '{guides,category,chain,methodology,about}/**/*.html'], { stdio: 'ignore', timeout: 120000 }); } catch (e) { errors.pagefind = String(e.message).slice(0, 120); } }
 
-console.log(JSON.stringify({ out: OUT, site, ms: Date.now() - t0, ranked: d.ranked.length, tokenPages: tokenCount, sitemap: urls.length, trending: d.trendingRows.length, fresh: d.fresh.length, gainers: d.gainers.length, scans: Object.keys(col.state.scans).length, deskScans: scans.length, badges, counts: col.counts, ext: { ...ext.counts, pumpRanked: extOut.pumpRanked, depthRows: extOut.depthRows, listed: extOut.listed, flagged: extOut.flagged }, errors }, null, 1));
+console.log(JSON.stringify({ out: OUT, site, ms: Date.now() - t0, ranked: d.ranked.length, tokenPages: tokenCount, sitemap: urls.length, trending: d.trendingRows.length, fresh: d.fresh.length, gainers: d.gainers.length, scans: Object.keys(col.state.scans).length, deskScans: scans.length, badges, counts: col.counts, ext: { ...ext.counts, pumpRanked: extOut.pumpRanked, depthRows: extOut.depthRows, listed: extOut.listed, flagged: extOut.flagged }, feeds, errors }, null, 1));
